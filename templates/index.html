@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Password Crack Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:#0a0a18; --surface:#0e0e20; --surface2:#08081a;
+    --border:#1e1e38; --border2:#2a2a4a;
+    --purple:#4f46e5; --purple-l:#818cf8;
+    --text:#c9d1f0; --text-dim:#4a4a6a; --text-h:#e2e8ff;
+    --green:#4ade80; --yellow:#facc15; --orange:#f97316;
+    --red:#f43f5e; --cyan:#22d3ee; --violet:#a78bfa;
+    --mono:'Courier Prime','Courier New',monospace;
+    --sans:'Syne',sans-serif;
+  }
+  body { background:var(--bg); color:var(--text); font-family:var(--mono); min-height:100vh; padding:2rem 1rem; }
+  h1 { font-family:var(--sans); font-size:clamp(22px,5vw,32px); font-weight:800; color:var(--text-h); letter-spacing:-0.02em; }
+  .eyebrow { font-family:var(--sans); font-size:11px; font-weight:700; letter-spacing:0.2em; color:var(--purple); text-transform:uppercase; margin-bottom:6px; }
+  .subtitle { color:var(--text-dim); font-size:13px; margin-top:4px; }
+  .wrap { max-width:900px; margin:0 auto; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:1.5rem 0 1.25rem; }
+  @media(max-width:640px){.grid2{grid-template-columns:1fr;}}
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:1.25rem; }
+  .card-label { font-family:var(--sans); font-size:11px; font-weight:700; letter-spacing:0.15em; color:var(--purple); margin-bottom:10px; }
+  input[type=text],input[type=number],textarea {
+    width:100%; background:var(--surface2); border:1px solid var(--border2);
+    border-radius:5px; color:var(--text-h); font-family:var(--mono);
+    padding:8px 12px; transition:border-color 0.15s; outline:none;
+  }
+  input[type=text]{font-size:18px; margin-bottom:14px;}
+  input[type=number]{font-size:13px;}
+  input:focus,textarea:focus{border-color:var(--purple);}
+  textarea{resize:vertical; font-size:13px; line-height:1.6;}
+  .charset-row{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;}
+  .cs-btn{background:none; border:1px solid var(--border2); border-radius:4px; color:var(--text-dim);
+          font-family:var(--mono); font-size:12px; padding:4px 10px; cursor:pointer; transition:all 0.15s;}
+  .cs-btn.on{border-color:var(--purple); color:var(--purple-l); background:rgba(79,70,229,.12);}
+  .mini-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px;}
+  .metric{background:var(--surface2); border-radius:6px; padding:8px 12px;}
+  .metric-lbl{font-family:var(--sans); font-size:10px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--text-dim);}
+  .metric-val{font-size:17px; font-weight:700; color:var(--purple-l); margin-top:2px;}
+  .str-row{display:flex; justify-content:space-between; align-items:center; margin-top:12px;}
+  .str-bar-wrap{height:6px; background:#1a1a2e; border-radius:3px; overflow:hidden; margin-top:6px;}
+  .str-bar{height:100%; border-radius:3px; transition:width 0.4s,background 0.4s; width:5%; background:var(--red);}
+  .crack-times{border-top:1px solid var(--border); padding-top:12px; margin-top:14px;}
+  .ct-label{font-family:var(--sans); font-size:10px; font-weight:700; letter-spacing:0.12em; color:var(--purple); margin-bottom:8px;}
+  .ct-row{display:flex; justify-content:space-between; font-size:12px; margin-bottom:5px;}
+  .ct-name{color:#6a6a8a;}
+  .tabs{display:flex; border-bottom:1px solid var(--border); padding:0 1rem; background:var(--surface); border-radius:10px 10px 0 0;}
+  .tab-btn{background:none; border:none; border-bottom:2px solid transparent; font-family:var(--sans);
+           font-size:13px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase;
+           cursor:pointer; padding:12px 20px; color:var(--text-dim); transition:all 0.2s;}
+  .tab-btn.active{color:var(--purple-l); border-bottom-color:var(--purple-l);}
+  .tab-btn:hover:not(.active){color:#7c7ca8;}
+  .tab-body{background:var(--surface); border:1px solid var(--border); border-top:none; border-radius:0 0 10px 10px; padding:1.25rem;}
+  .tab-pane{display:none;}
+  .tab-pane.active{display:block;}
+  .desc{font-size:12px; color:var(--text-dim); margin-bottom:14px; line-height:1.6;}
+  .prog-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:16px;}
+  .prog-bar-wrap{grid-column:1/-1; height:6px; background:#1a1a2e; border-radius:3px; overflow:hidden;}
+  .prog-bar{height:100%; background:linear-gradient(90deg,var(--purple),var(--purple-l)); border-radius:3px; width:0%; transition:width 0.1s;}
+  .run-btn{font-family:var(--sans); font-weight:800; font-size:13px; letter-spacing:0.1em; text-transform:uppercase;
+           border-radius:5px; padding:10px 28px; cursor:pointer; transition:all 0.15s; margin-bottom:14px;}
+  .run-btn:active{transform:scale(0.97);}
+  .run-btn.start{background:#1e1b4b; color:var(--purple-l); border:1px solid var(--purple);}
+  .run-btn.stop{background:#3b0f0f; color:var(--red); border:1px solid var(--red);}
+  .terminal{background:#06060f; border:1px solid #1a1a2e; border-radius:6px; padding:12px 14px;
+            height:200px; overflow-y:auto; font-size:13px; line-height:1.6;}
+  .terminal::-webkit-scrollbar{width:4px;}
+  .terminal::-webkit-scrollbar-track{background:#0e0e20;}
+  .terminal::-webkit-scrollbar-thumb{background:var(--border2); border-radius:2px;}
+  .tl{margin-bottom:2px;}
+  .tl-dim{color:var(--text-dim);}
+  .tl-init{color:var(--cyan);}
+  .tl-try{color:var(--text);}
+  .tl-hit{color:var(--red); font-weight:700;}
+  .tl-done{color:var(--green);}
+  .tl-divider{color:#2a2a4a;}
+  .result-box{margin-bottom:14px; padding:10px 14px; border-radius:6px; font-weight:700; font-size:13px;}
+  .result-found{border:1px solid var(--red); background:rgba(244,63,94,.08); color:var(--red);}
+  .result-notfound{border:1px solid var(--green); background:rgba(74,222,128,.08); color:var(--green);}
+  .footer{margin-top:14px; font-size:11px; color:#2a2a4a; text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div style="margin-bottom:2rem">
+    <div class="eyebrow">◈ Security Research Tool</div>
+    <h1>Password Crack Simulator</h1>
+    <p class="subtitle">Brute-force &amp; dictionary attack visualizer — educational use only</p>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-label">Target password</div>
+      <input type="text" id="passwordInput" value="hunter2" placeholder="Enter password…" autocomplete="off" spellcheck="false" />
+      <div class="card-label">Assume charset</div>
+      <div class="charset-row">
+        <button class="cs-btn on" data-cs="lowercase">lowercase</button>
+        <button class="cs-btn" data-cs="uppercase">uppercase</button>
+        <button class="cs-btn" data-cs="digits">digits</button>
+        <button class="cs-btn" data-cs="symbols">symbols</button>
+      </div>
+      <div class="card-label" style="margin-top:8px">Custom rate (guesses/s)</div>
+      <input type="number" id="rateInput" placeholder="default: 10B/s (GPU MD5)" min="1" />
+    </div>
+
+    <div class="card">
+      <div class="card-label">Analysis</div>
+      <div class="mini-grid">
+        <div class="metric"><div class="metric-lbl">Length</div><div class="metric-val" id="statLen">—</div></div>
+        <div class="metric"><div class="metric-lbl">Charset size</div><div class="metric-val" id="statCs">—</div></div>
+        <div class="metric"><div class="metric-lbl">Entropy</div><div class="metric-val" id="statEnt">—</div></div>
+        <div class="metric"><div class="metric-lbl">Keyspace</div><div class="metric-val" id="statKs" style="font-size:13px">—</div></div>
+      </div>
+      <div class="str-row">
+        <span id="strLabel" style="font-family:var(--sans);font-weight:700;font-size:13px;color:var(--red)">—</span>
+        <span id="strBits" style="font-size:11px;color:var(--text-dim)">—</span>
+      </div>
+      <div class="str-bar-wrap"><div class="str-bar" id="strBar"></div></div>
+      <div class="crack-times">
+        <div class="ct-label">50% crack time</div>
+        <div id="crackTimeRows"><div class="tl-dim" style="font-size:12px">Loading...</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="bruteforce">Brute-force</button>
+      <button class="tab-btn" data-tab="wordlist">Dictionary / Wordlist</button>
+    </div>
+    <div class="tab-body">
+      <div class="tab-pane active" id="pane-bruteforce">
+        <p class="desc">Simulates systematic enumeration of all combinations. Progress is compressed — animation represents attack progress, not real elapsed time.</p>
+        <div class="prog-grid" id="progCards" style="display:none">
+          <div class="metric"><div class="metric-lbl">Progress</div><div class="metric-val" id="progPct">0%</div></div>
+          <div class="metric"><div class="metric-lbl">Guesses</div><div class="metric-val" id="progGuesses">0</div></div>
+          <div class="metric"><div class="metric-lbl">Est. total time</div><div class="metric-val" id="progTotal">—</div></div>
+          <div class="prog-bar-wrap"><div class="prog-bar" id="progBar"></div></div>
+        </div>
+        <button class="run-btn start" id="bfBtn" onclick="toggleBruteforce()">▶ Run simulation</button>
+        <div class="terminal" id="bfLog"><span class="tl tl-dim">_  press "Run simulation" to begin...</span></div>
+      </div>
+
+      <div class="tab-pane" id="pane-wordlist">
+        <p class="desc">Check if the password appears in a custom wordlist. Paste one word per line.</p>
+        <textarea id="wordlistArea" rows="8" placeholder="One word per line…">password
+123456
+password1
+qwerty
+letmein
+admin
+welcome
+monkey
+dragon
+master
+sunshine
+princess
+football
+shadow
+superman
+batman
+iloveyou
+trustno1
+hello123
+abc123</textarea>
+        <div id="wlResult" style="display:none" class="result-box"></div>
+        <button class="run-btn start" onclick="runWordlist()" style="margin-top:12px">▶ Run dictionary attack</button>
+        <div class="terminal" id="wlLog" style="height:160px;margin-top:0"><span class="tl tl-dim">_  press "Run dictionary attack" to begin...</span></div>
+      </div>
+    </div>
+  </div>
+
+  <p class="footer">For educational &amp; security research purposes only. No passwords are transmitted externally.</p>
+</div>
+
+<script>
+  // State
+  var charsets = { lowercase: true, uppercase: false, digits: false, symbols: false };
+  var bfSource = null;
+  var bfRunning = false;
+
+  // Tab switching
+  document.querySelectorAll('.tab-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+      document.querySelectorAll('.tab-pane').forEach(function(p){ p.classList.remove('active'); });
+      btn.classList.add('active');
+      document.getElementById('pane-' + btn.dataset.tab).classList.add('active');
+      stopBruteforce();
+    });
+  });
+
+  // Charset toggles
+  document.querySelectorAll('.cs-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var k = btn.dataset.cs;
+      charsets[k] = !charsets[k];
+      btn.classList.toggle('on', charsets[k]);
+      analyze();
+    });
+  });
+
+  // Live update on password/rate change
+  document.getElementById('passwordInput').addEventListener('input', analyze);
+  document.getElementById('rateInput').addEventListener('input', analyze);
+
+  function analyze() {
+    var password = document.getElementById('passwordInput').value;
+    var customRate = document.getElementById('rateInput').value || 0;
+
+    fetch('/api/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: password, charsets: charsets, customRate: customRate })
+    })
+    .then(function(res){ return res.json(); })
+    .then(function(d) {
+      document.getElementById('statLen').textContent  = d.length;
+      document.getElementById('statCs').textContent   = d.charsetSize;
+      document.getElementById('statEnt').textContent  = d.entropy + ' bits';
+      document.getElementById('statKs').textContent   = d.keyspace;
+      document.getElementById('strLabel').textContent = d.strength.label;
+      document.getElementById('strLabel').style.color = d.strength.color;
+      document.getElementById('strBits').textContent  = d.entropy + ' bits';
+      document.getElementById('strBar').style.width   = d.strength.pct + '%';
+      document.getElementById('strBar').style.background = d.strength.color;
+
+      var html = '';
+      d.crackTimes.forEach(function(ct) {
+        html += '<div class="ct-row"><span class="ct-name">' + ct.icon + ' ' + ct.label +
+                '</span><span style="font-weight:700;color:' + ct.color + '">' + ct.time + '</span></div>';
+      });
+      document.getElementById('crackTimeRows').innerHTML = html;
+    })
+    .catch(function(err){ console.error('analyze error:', err); });
+  }
+
+  function appendLog(el, msg, cls) {
+    var div = document.createElement('div');
+    div.className = 'tl ' + cls;
+    div.textContent = msg;
+    el.appendChild(div);
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function stopBruteforce() {
+    if (bfSource) { bfSource.close(); bfSource = null; }
+    bfRunning = false;
+    var btn = document.getElementById('bfBtn');
+    btn.textContent = '▶ Run simulation';
+    btn.className = 'run-btn start';
+  }
+
+  function toggleBruteforce() {
+    if (bfRunning) { stopBruteforce(); return; }
+    bfRunning = true;
+    var btn = document.getElementById('bfBtn');
+    btn.textContent = '◼ Stop attack';
+    btn.className = 'run-btn stop';
+
+    var log = document.getElementById('bfLog');
+    log.innerHTML = '';
+    document.getElementById('progCards').style.display = 'grid';
+    document.getElementById('progBar').style.width = '0%';
+    document.getElementById('progPct').textContent = '0%';
+    document.getElementById('progGuesses').textContent = '0';
+    document.getElementById('progTotal').textContent = '—';
+
+    var password = document.getElementById('passwordInput').value;
+    var customRate = document.getElementById('rateInput').value || 0;
+    var csKeys = Object.keys(charsets).filter(function(k){ return charsets[k]; }).join(',') || 'lowercase';
+    var url = '/api/bruteforce/stream?password=' + encodeURIComponent(password) + '&charsets=' + csKeys + '&customRate=' + customRate;
+
+    bfSource = new EventSource(url);
+    bfSource.onmessage = function(e) {
+      var d = JSON.parse(e.data);
+      if (d.type === 'init')    appendLog(log, d.msg, 'tl-init');
+      if (d.type === 'divider') appendLog(log, d.msg, 'tl-divider');
+      if (d.type === 'try')     appendLog(log, d.msg, 'tl-try');
+      if (d.type === 'done')    appendLog(log, d.msg, d.found ? 'tl-hit' : 'tl-done');
+      if (d.type === 'progress') {
+        document.getElementById('progPct').textContent     = (d.progress * 100).toFixed(1) + '%';
+        document.getElementById('progGuesses').textContent = d.guesses;
+        document.getElementById('progTotal').textContent   = d.totalTime;
+        document.getElementById('progBar').style.width     = (d.progress * 100) + '%';
+      }
+      if (d.type === 'end') stopBruteforce();
+    };
+    bfSource.onerror = function(){ stopBruteforce(); };
+  }
+
+  function runWordlist() {
+    var password = document.getElementById('passwordInput').value;
+    var wordlist = document.getElementById('wordlistArea').value;
+    var log = document.getElementById('wlLog');
+    var resBox = document.getElementById('wlResult');
+    log.innerHTML = '';
+    resBox.style.display = 'none';
+
+    fetch('/api/wordlist', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: password, wordlist: wordlist })
+    })
+    .then(function(res){ return res.json(); })
+    .then(function(d) {
+      var clsMap = { init:'tl-init', divider:'tl-divider', try:'tl-try', hit:'tl-hit', done:'tl-done', dim:'tl-dim' };
+      d.log.forEach(function(entry, i) {
+        setTimeout(function() {
+          appendLog(log, entry.msg, clsMap[entry.type] || 'tl-try');
+          if (entry.type === 'done') {
+            resBox.style.display = 'block';
+            resBox.className = 'result-box ' + (d.found ? 'result-found' : 'result-notfound');
+            resBox.textContent = d.found
+              ? '\u26A0 MATCH FOUND \u2014 password is in the wordlist!'
+              : '\u2713 NOT FOUND \u2014 checked ' + d.total + ' entries, no match.';
+          }
+        }, i * 22);
+      });
+    })
+    .catch(function(err){ console.error('wordlist error:', err); });
+  }
+
+  // Also fix keyspaceRaw overflow in backend by not sending it — analyze on load
+  window.addEventListener('load', function(){ analyze(); });
+</script>
+</body>
+</html>
